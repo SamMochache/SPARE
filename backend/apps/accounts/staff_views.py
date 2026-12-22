@@ -20,7 +20,11 @@ class StaffUserListCreateView(generics.ListCreateAPIView):
             return queryset
         if not user.branch_id:
             return queryset.none()
-        return queryset.filter(branch_id=user.branch_id)
+        # Managers may administer operational staff in their own branch, but
+        # cannot edit their own account or another manager/owner account.
+        return queryset.filter(branch_id=user.branch_id).exclude(
+            pk=user.pk
+        ).exclude(role__in=("owner", "manager"))
 
 
 class StaffUserDetailView(generics.RetrieveUpdateAPIView):
