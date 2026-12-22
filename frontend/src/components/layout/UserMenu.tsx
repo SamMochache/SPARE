@@ -1,19 +1,15 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOutIcon, RotateCcwIcon, SettingsIcon, UserIcon } from "lucide-react";
+import { LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
-import { useAppData } from "../../contexts/AppDataContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { useClickOutside } from "../../hooks/useClickOutside";
-import { ConfirmationDialog } from "../ui/ConfirmationDialog";
 
 export function UserMenu() {
-  const { resetDemoData } = useAppData();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const ref = useClickOutside<HTMLDivElement>(() => setOpen(false), open);
   const displayName = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username : "Staff";
   const initials = displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -41,16 +37,12 @@ export function UserMenu() {
             </div>
             <Link to="/settings" onClick={() => setOpen(false)} className={itemClass}><UserIcon className="w-4 h-4 text-ink-muted" aria-hidden="true" /> My profile</Link>
             <Link to="/settings" onClick={() => setOpen(false)} className={itemClass}><SettingsIcon className="w-4 h-4 text-ink-muted" aria-hidden="true" /> Preferences</Link>
-            <button type="button" onClick={() => { setOpen(false); setConfirmReset(true); }} className={itemClass}>
-              <RotateCcwIcon className="w-4 h-4 text-ink-muted" aria-hidden="true" /> Reset demo data
-            </button>
             <div className="border-t border-line mt-1.5 pt-1.5">
               <button type="button" onClick={() => void handleLogout()} className={`${itemClass} text-danger`}><LogOutIcon className="w-4 h-4" aria-hidden="true" /> Log out</button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <ConfirmationDialog open={confirmReset} title="Reset demo data?" description="This restores the original sample products, customers and stock levels, and clears held and recorded prototype sales stored in this browser." confirmLabel="Reset data" onCancel={() => setConfirmReset(false)} onConfirm={() => { resetDemoData(); setConfirmReset(false); toast.success("Demo data restored"); }} />
     </div>
   );
 }
