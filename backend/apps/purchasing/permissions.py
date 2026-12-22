@@ -8,6 +8,6 @@ class PurchasingPermission(BasePermission):
         user = request.user
         if not user or not user.is_authenticated or not user.is_active:
             return False
-        if request.method in SAFE_METHODS:
-            return True
-        return bool(user.is_superuser or user.role in ("owner", "manager", "inventory"))
+        # Supplier and purchase-order data includes commercial terms and unit
+        # costs, so it is not exposed to cashier-only accounts.
+        return bool(user.is_superuser or user.role in ("owner", "manager", "inventory", "accountant"))
