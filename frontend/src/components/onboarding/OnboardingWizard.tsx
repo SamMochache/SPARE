@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, Package, Settings, Store, Truck, Users, Wallet, X } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -29,7 +29,6 @@ const steps: Step[] = [
 export function OnboardingWizard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const storageKey = useMemo(() => user ? `${STORAGE_PREFIX}${user.id}` : "", [user]);
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
