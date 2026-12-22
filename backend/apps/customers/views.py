@@ -37,7 +37,11 @@ class CustomerViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(is_active=False)
         search = self.request.query_params.get("search", "").strip()
         if search:
-            queryset = queryset.filter(Q(name__icontains=search) | Q(phone__icontains=search) | Q(email__icontains=search) | Q(kra_pin__icontains=search))
+            search_filter = Q(name__icontains=search) | Q(phone__icontains=search) | Q(email__icontains=search)
+            user = self.request.user
+            if user.is_superuser or user.role in ("owner", "accountant"):
+                search_filter |= Q(kra_pin__icontains=search)
+            queryset = queryset.filter(search_filter)
         return queryset
 
     def perform_destroy(self, instance):
