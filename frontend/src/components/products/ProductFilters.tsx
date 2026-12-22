@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LayoutGridIcon, ListIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
-import { brands, categories, suppliers } from '../../data/catalog';
+import { brands, categories } from '../../data/catalog';
 import type { StockFilter } from '../../utils/stock';
 import { inputClass } from '../ui/formStyles';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -14,6 +14,7 @@ interface ProductFiltersProps {
   onReset: () => void;
   activeCount: number;
   view: ProductView;
+  supplierOptions: string[];
   onViewChange: (view: ProductView) => void;
 }
 
@@ -28,7 +29,7 @@ const stockOptions: {value: StockFilter;label: string;}[] = [
 
 const compactSelect = 'h-10 rounded-lg border border-line bg-white pl-3 pr-8 text-sm text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 cursor-pointer';
 
-export function ProductFilters({ filters, onChange, onReset, activeCount, view, onViewChange }: ProductFiltersProps) {
+export function ProductFilters({ filters, onChange, onReset, activeCount, view, supplierOptions, onViewChange }: ProductFiltersProps) {
   const extraActive = [filters.supplier !== 'all', filters.minPrice !== '', filters.maxPrice !== ''].filter(Boolean).length;
   const [moreOpen, setMoreOpen] = useState(extraActive > 0);
 
@@ -110,7 +111,7 @@ export function ProductFilters({ filters, onChange, onReset, activeCount, view, 
             </label>
             <select id="filter-supplier" value={filters.supplier} onChange={(e) => onChange('supplier', e.target.value)} className={compactSelect}>
               <option value="all">All suppliers</option>
-              {suppliers.map((s) =>
+              {supplierOptions.map((s) =>
             <option key={s} value={s}>
                   {s}
                 </option>
