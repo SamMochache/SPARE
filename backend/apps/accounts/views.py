@@ -3,7 +3,11 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Branch
-from .permissions import OwnerOrManager
+from .permissions import OwnerOrManager, RoleRequiredPermission
+
+
+class OwnerOnly(RoleRequiredPermission):
+    allowed_roles = ("owner",)
 from .serializers import UserProfileSerializer
 
 
@@ -28,7 +32,8 @@ class BranchListView(ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [IsAuthenticated(), OwnerOrManager()]
+            # Creating a new business location is an owner-level operation.
+            return [IsAuthenticated(), OwnerOnly()]
         return super().get_permissions()
 
     def get_queryset(self):
