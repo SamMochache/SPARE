@@ -113,6 +113,10 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                     lines.append((product, balance, quantity, price, line_total))
 
                 discount = values["discount"]
+                if discount > 0 and not (
+                    request.user.is_superuser or request.user.role in ("owner", "manager")
+                ):
+                    raise PermissionDenied("Only an owner or manager may approve a sale discount.")
                 if discount > subtotal:
                     raise ValidationError({"discount": "Discount cannot exceed the subtotal."})
                 total = subtotal - discount
@@ -176,6 +180,8 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=("post",), url_path="returns")
     def create_return(self, request, pk=None):
+        if not (request.user.is_superuser or request.user.role in ("owner", "manager")):
+            raise PermissionDenied("Only an owner or manager may approve returns and refunds.")
         sale = get_object_or_404(scope_sales(Sale.objects.all(), request.user), pk=pk)
         serializer = ReturnSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
