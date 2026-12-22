@@ -15,12 +15,16 @@ class SalesAPITests(TestCase):
     def setUp(self):
         self.branch = Branch.objects.create(code="nairobi", name="Nairobi")
         self.cashier = User.objects.create_user(username="cashier", password="pass12345", role="cashier", branch=self.branch)
+        self.manager = User.objects.create_user(username="manager", password="pass12345", role="manager", branch=self.branch)
         self.other_branch = Branch.objects.create(code="mombasa", name="Mombasa")
         self.category = Category.objects.create(name="Filters")
         self.product = Product.objects.create(sku="FLT-01", name="Oil Filter", category=self.category, cost_price=Decimal("300"), selling_price=Decimal("500"))
         self.balance = StockBalance.objects.create(branch=self.branch, product=self.product, quantity_on_hand=10)
         self.client = APIClient()
         self.client.force_authenticate(self.cashier)
+
+    def authenticate_manager(self):
+        self.client.force_authenticate(self.manager)
 
     def checkout_payload(self, **overrides):
         data = {
@@ -104,7 +108,22 @@ class SalesAPITests(TestCase):
         self.balance.refresh_from_db()
         self.assertEqual(self.balance.quantity_on_hand, 10)
 
+    def test_cashier_cannot_apply_discount_without_manager_approval(self):
+        response = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(discount="100"), format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Sale.objects.count(), 0)
+        self.balance.refresh_from_db()
+        self.assertEqual(self.balance.quantity_on_hand, 10)
+
+    def test_manager_can_apply_valid_discount(self):
+        self.authenticate_manager()
+        response = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(discount="100"), format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(Decimal(response.data["discount"]), Decimal("100.00"))
+        self.assertEqual(Decimal(response.data["total"]), Decimal("900.00"))
+
     def test_discount_cannot_exceed_subtotal(self):
+        self.authenticate_manager()
         response = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(discount="1001"), format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Sale.objects.count(), 0)
@@ -113,7 +132,20 @@ class SalesAPITests(TestCase):
         response = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(branch=self.other_branch.pk), format="json")
         self.assertEqual(response.status_code, 403)
 
+    def test_cashier_cannot_process_return_or_refund(self):
+        created = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(), format="json")
+        sale_item_id = created.data["items"][0]["id"]
+        response = self.client.post(
+            f"/api/v1/sales/{created.data['id']}/returns/",
+            {"return_number": "RET-BLOCKED", "reason": "Wrong part", "refund_method": "cash",
+             "items": [{"sale_item": sale_item_id, "quantity": 1}]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(SaleReturn.objects.count(), 0)
+
     def test_return_replenishes_stock_and_updates_sale_status(self):
+        self.authenticate_manager()
         created = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(), format="json")
         sale_item_id = created.data["items"][0]["id"]
         response = self.client.post(
@@ -131,6 +163,7 @@ class SalesAPITests(TestCase):
         self.assertEqual(StockMovement.objects.filter(movement_type=StockMovement.MovementType.RETURN).count(), 1)
 
     def test_return_cannot_exceed_sold_quantity(self):
+        self.authenticate_manager()
         created = self.client.post("/api/v1/sales/checkout/", self.checkout_payload(), format="json")
         sale_item_id = created.data["items"][0]["id"]
         response = self.client.post(
@@ -182,6 +215,7 @@ class SalesAPITests(TestCase):
         self.assertEqual(self.balance.quantity_on_hand, 10)
 
     def test_credit_sale_return_posts_credit_note_and_reduces_balance(self):
+        self.authenticate_manager()
         customer = Customer.objects.create(
             name="Returning Credit Garage",
             credit_limit=Decimal("1500.00"),
