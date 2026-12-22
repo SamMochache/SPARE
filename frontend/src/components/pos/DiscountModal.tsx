@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheckIcon } from 'lucide-react';
-import { currentUser, DEMO_MANAGER_PIN, MAX_DISCOUNT_PERCENT } from '../../data/shop';
+import { MAX_DISCOUNT_PERCENT } from '../../data/shop';
+import { useAuth } from '../../contexts/AuthContext';
 import type { Discount } from '../../types/sales';
 import { formatKES, parseAmount } from '../../utils/currency';
 import { Button } from '../ui/Button';
@@ -19,13 +20,13 @@ interface DiscountModalProps {
 
 const reasons = ['Loyal customer', 'Bulk purchase', 'Price match', 'Mechanic / trade referral', 'Damaged packaging', 'Other'];
 
-type Errors = {value?: string;reason?: string;pin?: string;};
+type Errors = {value?: string;reason?: string;};
 
 export function DiscountModal({ open, onClose, subtotal, current, onApply }: DiscountModalProps) {
+  const { user } = useAuth();
   const [type, setType] = useState<Discount['type']>('percent');
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
-  const [pin, setPin] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
   useEffect(() => {
@@ -33,7 +34,6 @@ export function DiscountModal({ open, onClose, subtotal, current, onApply }: Dis
     setType(current?.type ?? 'percent');
     setValue(current ? String(current.value) : '');
     setReason(current && reasons.includes(current.reason) ? current.reason : '');
-    setPin('');
     setErrors({});
   }, [open, current]);
 
@@ -52,7 +52,7 @@ export function DiscountModal({ open, onClose, subtotal, current, onApply }: Dis
     if (pin !== DEMO_MANAGER_PIN) next.pin = 'Incorrect PIN';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    onApply({ type, value: numeric, reason, authorizedBy: currentUser.name });
+    onApply({ type, value: numeric, reason, authorizedBy: user ? `${user.first_name} ${user.last_name}`.trim() || user.username : 'Authenticated user' });
     onClose();
   }
 
@@ -61,7 +61,7 @@ export function DiscountModal({ open, onClose, subtotal, current, onApply }: Dis
       open={open}
       onClose={onClose}
       title="Apply discount"
-      description="Discounts require a manager PIN and are recorded on the receipt."
+      description="Discounts are recorded on the receipt. Your business should enforce approval permissions on the server."
       size="sm"
       footer={
       <>
@@ -117,18 +117,7 @@ export function DiscountModal({ open, onClose, subtotal, current, onApply }: Dis
           </select>
         </FormField>
 
-        <FormField label="Manager PIN" htmlFor="discount-pin" required error={errors.pin} hint="Demo PIN: 1234. Real PIN checks happen on the server.">
-          <input
-            id="discount-pin"
-            type="password"
-            inputMode="numeric"
-            maxLength={4}
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-            placeholder="••••"
-            className={`${inputClass} tracking-[0.3em] ${errors.pin ? inputErrorClass : ''}`} />
-          
-        </FormField>
+
       </form>
     </Modal>);
 

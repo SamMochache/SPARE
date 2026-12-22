@@ -8,7 +8,7 @@ import { ChartTooltip } from './ChartTooltip';
 
 export function TodaySalesPanel({ className = '' }: {className?: string;}) {
   const s = todaySummary;
-  const delta = (s.sales - s.comparisonSales) / s.comparisonSales * 100;
+  const delta = s.comparisonSales > 0 ? (s.sales - s.comparisonSales) / s.comparisonSales * 100 : 0;
   const metrics = [
   { label: 'Transactions', value: formatNumber(s.transactions) },
   { label: 'Average sale', value: formatKES(s.sales / s.transactions) },
