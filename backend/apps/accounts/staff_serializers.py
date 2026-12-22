@@ -45,3 +45,15 @@ class StaffUserSerializer(serializers.ModelSerializer):
         user.set_password(password)
         user.save()
         return user
+ 
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        branch_id = validated_data.pop("branch_id", serializers.empty)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if branch_id is not serializers.empty:
+            instance.branch_id = branch_id
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
