@@ -13,6 +13,7 @@ const money = (value: string) => new Intl.NumberFormat("en-KE", { style: "curren
 export function Customers() {
   const { user } = useAuth();
   const canManage = Boolean(user?.is_superuser || ["owner", "manager", "cashier"].includes(user?.role ?? ""));
+  const canViewFinancialProfile = Boolean(user?.is_superuser || ["owner", "manager", "accountant"].includes(user?.role ?? ""));
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState<CustomerInput>(emptyForm);
@@ -167,19 +168,19 @@ export function Customers() {
       <section className="rounded-xl border border-line bg-white overflow-hidden">
         <div className="flex items-center justify-between border-b border-line p-4"><div><h2 className="font-semibold text-ink">Customer directory</h2><p className="text-xs text-ink-muted mt-1">{customers.length} result(s) on this page · active records</p></div><UsersIcon className="w-5 h-5 text-ink-subtle" aria-hidden="true" /></div>
         <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead><tr className="text-left text-xs text-ink-muted border-b border-line bg-canvas/60"><th className="px-5 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium">Contact</th><th className="px-3 py-3 font-medium">Type</th><th className="px-3 py-3 font-medium text-right">Discount</th><th className="px-3 py-3 font-medium text-right">Credit limit</th><th className="px-3 py-3 font-medium">Purchase history</th><th className="px-3 py-3 font-medium">Account</th>{canManage && <th className="px-5 py-3 font-medium text-right">Actions</th>}</tr></thead>
+          <thead><tr className="text-left text-xs text-ink-muted border-b border-line bg-canvas/60"><th className="px-5 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium">Contact</th><th className="px-3 py-3 font-medium">Type</th>{canViewFinancialProfile && <><th className="px-3 py-3 font-medium text-right">Discount</th><th className="px-3 py-3 font-medium text-right">Credit limit</th></>}<th className="px-3 py-3 font-medium">Purchase history</th><th className="px-3 py-3 font-medium">Account</th>{canManage && <th className="px-5 py-3 font-medium text-right">Actions</th>}</tr></thead>
           <tbody className="divide-y divide-line">
             {customers.map((customer) => <tr key={customer.id}>
               <td className="px-5 py-3"><p className="font-medium text-ink">{customer.name}</p>{customer.kraPin && <p className="text-xs text-ink-muted">KRA PIN: {customer.kraPin}</p>}</td>
               <td className="px-3 py-3"><p className="text-ink">{customer.phone || "—"}</p><p className="text-xs text-ink-muted">{customer.email || "No email"}</p></td>
               <td className="px-3 py-3"><span className="rounded-full bg-canvas px-2 py-1 text-xs capitalize">{customer.type}</span></td>
-              <td className="px-3 py-3 text-right tabular-nums">{Number(customer.discountRate)}%</td>
-              <td className="px-3 py-3 text-right tabular-nums">{money(customer.creditLimit)}</td>
+              {canViewFinancialProfile && <><td className="px-3 py-3 text-right tabular-nums">{Number(customer.discountRate ?? 0)}%</td>
+              <td className="px-3 py-3 text-right tabular-nums">{money(customer.creditLimit ?? "0")}</td></>}
               <td className="px-3 py-3"><button type="button" onClick={() => void toggleHistory(customer)} className="text-accent-strong hover:underline">{historyCustomerId === customer.id ? "Hide history" : "View history"}</button></td>
               <td className="px-3 py-3"><button type="button" onClick={() => void toggleAccount(customer)} className="text-accent-strong hover:underline">{accountCustomerId === customer.id ? "Hide statement" : "Statement"}</button></td>
               {canManage && <td className="px-5 py-3"><div className="flex justify-end gap-2"><button type="button" onClick={() => beginEdit(customer)} className="text-accent-strong hover:underline">Edit</button><button type="button" onClick={() => void archive(customer)} className="inline-flex items-center gap-1 text-danger hover:underline"><ArchiveIcon className="w-3.5 h-3.5" aria-hidden="true" />Archive</button></div></td>}
             </tr>)}
-            {!customers.length && <tr><td colSpan={canManage ? 8 : 7} className="px-5 py-10 text-center text-ink-muted">{loading ? "Loading customer records…" : "No active customers found. Add a customer or change your search."}</td></tr>}
+            {!customers.length && <tr><td colSpan={(canManage ? 6 : 5) + (canViewFinancialProfile ? 2 : 0)} className="px-5 py-10 text-center text-ink-muted">{loading ? "Loading customer records…" : "No active customers found. Add a customer or change your search."}</td></tr>}
             {historyCustomerId !== null && <tr><td colSpan={canManage ? 8 : 7} className="bg-canvas/60 px-5 py-4"><h3 className="font-semibold text-ink">Purchase history: {customers.find((item) => item.id === historyCustomerId)?.name ?? "Customer"}</h3>{historyLoading ? <p className="mt-2 text-sm text-ink-muted">Loading linked sales…</p> : historyError ? <p role="alert" className="mt-2 text-sm text-danger">{historyError}</p> : history ? <><p className="mt-2 text-sm text-ink-muted">{history.count ?? history.results.length} linked sale(s) · Gross sales {money(history.total_sales)} · Refunded {money(history.total_refunded)}</p>{history.results.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-ink-muted"><th className="py-2">Receipt</th><th className="py-2">Date</th><th className="py-2">Branch</th><th className="py-2">Status</th><th className="py-2 text-right">Total</th></tr></thead><tbody>{history.results.map((sale) => <tr key={sale.id} className="border-t border-line"><td className="py-2 font-medium">{sale.sale_number}</td><td className="py-2">{new Date(sale.created_at).toLocaleString()}</td><td className="py-2">{sale.branch_name}</td><td className="py-2 capitalize">{sale.status.replaceAll("_", " ")}</td><td className="py-2 text-right">{money(sale.total)}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-ink-muted">No sales have been linked to this customer yet. Older sales remain searchable by their recorded customer name.</p>}</> : null}</td></tr>} 
             {accountCustomerId !== null && <tr><td colSpan={canManage ? 8 : 7} className="bg-canvas/60 px-5 py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -187,10 +188,10 @@ export function Customers() {
                 <button type="button" onClick={() => { setStatementLoading(true); void fetchCustomerStatement(accountCustomerId).then(setStatement).catch((err) => setStatementError(err instanceof Error ? err.message : "Could not refresh statement.")).finally(() => setStatementLoading(false)); }} className={buttonClass("secondary")} disabled={statementLoading}>Refresh statement</button>
               </div>
               {statementLoading ? <p className="mt-3 text-sm text-ink-muted">Loading account statement…</p> : statementError ? <p role="alert" className="mt-3 text-sm text-danger">{statementError}</p> : statement ? <>
-                <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Outstanding balance</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(statement.balance)}</p></div>
-                  <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Credit limit</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(statement.credit_limit)}</p></div>
-                  <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Available credit (indicative)</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(String(Math.max(0, Number(statement.credit_limit) - Number(statement.balance))))}</p></div>
+                <div className={`mt-3 grid gap-3 ${canViewFinancialProfile ? "sm:grid-cols-3" : "sm:grid-cols-1"}`}>
+                  <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Outstanding balance at authorised scope</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(statement.balance)}</p></div>
+                  {canViewFinancialProfile && <><div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Credit limit</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(statement.credit_limit ?? "0")}</p></div>
+                  <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Available credit (indicative)</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(String(Math.max(0, Number(statement.credit_limit ?? 0) - Number(statement.balance))))}</p></div></>}
                 </div>
                 {canManage && Number(statement.balance) > 0 && <form onSubmit={submitPayment} className="mt-4 rounded-lg border border-line bg-white p-4">
                   <h4 className="font-semibold text-ink">Record customer payment</h4>
