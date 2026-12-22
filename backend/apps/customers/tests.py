@@ -18,6 +18,7 @@ class CustomerApiTests(TestCase):
         response = self.client.post("/api/v1/customers/", {"name": "Kamau Garage", "phone": "+254722000000", "type": "wholesale", "discountRate": "5.00", "creditLimit": "900.00"}, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["name"], "Kamau Garage")
+        self.assertNotIn("kraPin", response.data)
         self.assertNotIn("creditLimit", response.data)
         self.assertNotIn("discountRate", response.data)
         customer = Customer.objects.get(pk=response.data["id"])
