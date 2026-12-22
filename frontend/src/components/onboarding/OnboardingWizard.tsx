@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, Package, Settings, Store, Truck, Users, Wallet, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Package, Store, Truck, Users, Wallet, X } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 const OPEN_EVENT = "spare:open-onboarding";
