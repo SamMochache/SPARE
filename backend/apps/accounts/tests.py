@@ -179,3 +179,31 @@ class BranchAdministrationTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 201, response.data)
+
+
+
+class AccountantBranchDirectoryTests(TestCase):
+    def setUp(self):
+        self.branch_a = Branch.objects.create(code="finance-a", name="Finance Branch A")
+        self.branch_b = Branch.objects.create(code="finance-b", name="Finance Branch B")
+        self.accountant = User.objects.create_user(
+            username="finance-accountant",
+            password="Strong-Test-Pass-2026!",
+            role=User.Role.ACCOUNTANT,
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.accountant)
+
+    def test_accountant_can_list_all_active_branches_for_finance_allocation(self):
+        response = self.client.get("/api/v1/auth/branches/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({item["id"] for item in response.data}, {self.branch_a.id, self.branch_b.id})
+
+    def test_accountant_cannot_create_branch(self):
+        response = self.client.post(
+            "/api/v1/auth/branches/",
+            {"code": "finance-c", "name": "Finance Branch C"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Branch.objects.filter(code="finance-c").exists())
