@@ -197,7 +197,8 @@ class AccountantBranchDirectoryTests(TestCase):
     def test_accountant_can_list_all_active_branches_for_finance_allocation(self):
         response = self.client.get("/api/v1/auth/branches/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual({item["id"] for item in response.data}, {self.branch_a.id, self.branch_b.id})
+        items = response.data["results"] if isinstance(response.data, dict) else response.data
+        self.assertEqual({item["id"] for item in items}, {self.branch_a.id, self.branch_b.id})
 
     def test_accountant_cannot_create_branch(self):
         response = self.client.post(
