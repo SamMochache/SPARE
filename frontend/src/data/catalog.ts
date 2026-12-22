@@ -50,10 +50,3 @@ export const brands = [
 
 
 export const vehicleMakes = ['Toyota', 'Nissan', 'Isuzu', 'Mazda', 'Subaru', 'Mitsubishi', 'Honda', 'Universal'];
-
-export const suppliers = [
-'Kirinyaga Auto Distributors',
-'Industrial Area Motors Ltd',
-'Japan Auto Imports KE',
-'Mombasa Road Spares',
-'Grogan Road Wholesalers'];
