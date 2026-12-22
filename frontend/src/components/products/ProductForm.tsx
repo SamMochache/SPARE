@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { AlertCircleIcon, ImagePlusIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
-import { brands, categories, suppliers, vehicleMakes } from '../../data/catalog';
+import { brands, categories, vehicleMakes } from '../../data/catalog';
 import type { Product, ProductInput } from '../../types/product';
 import { formatKES } from '../../utils/currency';
 import { Button } from '../ui/Button';
@@ -201,14 +201,9 @@ export function ProductForm({ open, product, existing, onClose, onSave }: Produc
           </FormField>
         </FormSection>
 
-        <FormSection title="Supplier information" description="Default supplier used for purchase orders and reorder suggestions.">
+        <FormSection title="Supplier information" description="Enter the supplier name recorded in your business. Manage supplier contacts separately in Suppliers.">
           <FormField label="Preferred supplier" htmlFor="pf-supplier" required error={errors.supplier} className="sm:col-span-2">
-            <select id="pf-supplier" value={values.supplier} onChange={(e) => setField('supplier', e.target.value)} className={cls('supplier', selectClass)} {...aria('supplier')}>
-              <option value="">Select supplier</option>
-              {suppliers.map((s) =>
-              <option key={s}>{s}</option>
-              )}
-            </select>
+            <input id="pf-supplier" value={values.supplier} onChange={(e) => setField('supplier', e.target.value)} placeholder="Enter an actual supplier name" className={cls('supplier')} {...aria('supplier')} />
           </FormField>
         </FormSection>
       </form>
