@@ -9,8 +9,8 @@ export interface CustomerRecord {
   email: string;
   type: CustomerType;
   kraPin: string;
-  discountRate: string;
-  creditLimit: string;
+  discountRate?: string;
+  creditLimit?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -63,6 +63,8 @@ export type CustomerAccountEntryType = "charge" | "payment" | "credit_note" | "a
 
 export interface CustomerAccountEntry {
   id: number;
+  branch: number | null;
+  branch_name: string | null;
   entry_type: CustomerAccountEntryType;
   amount: string;
   sale: number | null;
@@ -77,7 +79,7 @@ export interface CustomerAccountEntry {
 export interface CustomerStatement {
   customer_id: number;
   customer_name: string;
-  credit_limit: string;
+  credit_limit?: string;
   balance: string;
   entries: CustomerAccountEntry[];
 }
