@@ -16,7 +16,7 @@ class CustomerSerializer(serializers.ModelSerializer):
     def get_fields(self):
         fields = super().get_fields()
         user = self.context.get("request").user if self.context.get("request") else None
-        if not user or not (user.is_superuser or user.role in ("owner", "manager", "accountant")):
+        if not user or not (user.is_superuser or user.role in ("owner", "accountant")):
             fields.pop("discountRate", None)
             fields.pop("creditLimit", None)
         return fields
