@@ -29,8 +29,8 @@ class StaffUserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         request = self.context.get("request")
         if request and request.user.role != "owner" and not request.user.is_superuser:
-            if attrs.get("role") == "owner":
-                raise serializers.ValidationError({"role": "Only an owner can assign the owner role."})
+            if attrs.get("role") not in (None, "cashier", "inventory", "accountant"):
+                raise serializers.ValidationError({"role": "Managers may assign only cashier, inventory, or accountant roles."})
             if "branch_id" in attrs and attrs["branch_id"] != request.user.branch_id:
                 raise serializers.ValidationError({"branch_id": "Managers can only assign staff to their own branch."})
         if self.instance is None and not attrs.get("password"):
