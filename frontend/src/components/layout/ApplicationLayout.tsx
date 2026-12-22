@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { OnboardingWizard } from '../onboarding/OnboardingWizard';
 
 export function ApplicationLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -20,6 +21,7 @@ export function ApplicationLayout() {
         <main id="main-content" className="flex-1 min-h-0 overflow-y-auto">
           <Outlet />
         </main>
+        <OnboardingWizard />
       </div>
     </div>);
 

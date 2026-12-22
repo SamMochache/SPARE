@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MenuIcon, PlusIcon } from 'lucide-react';
+import { CircleHelpIcon, MenuIcon, PlusIcon } from 'lucide-react';
+import { openOnboardingWizard } from '../onboarding/OnboardingWizard';
 import { buttonClass } from '../ui/Button';
 import { BranchSelector } from './BranchSelector';
 import { GlobalSearch } from './GlobalSearch';
@@ -27,6 +28,7 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
         <div className="hidden md:block">
           <BranchSelector />
         </div>
+        <button type="button" onClick={openOnboardingWizard} aria-label="Open help and setup tour" title="Help & tour" className="grid h-9 w-9 place-items-center rounded-lg text-ink-muted hover:bg-canvas hover:text-ink"><CircleHelpIcon className="h-5 w-5" /></button>
         <NotificationMenu />
         <Link to="/pos" className={`${buttonClass('primary', 'md')} hidden sm:inline-flex`}>
           <PlusIcon className="w-4 h-4" aria-hidden="true" />
