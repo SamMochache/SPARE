@@ -16,9 +16,8 @@ def attribute_existing_entries(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
+        ("customers", "0002_initial"),
         ("accounts", "0001_initial"),
-        ("customers", "0001_initial"),
-        ("sales", "0001_initial"),
     ]
 
     operations = [
