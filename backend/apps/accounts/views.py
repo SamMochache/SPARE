@@ -39,7 +39,7 @@ class BranchListView(ListCreateAPIView):
     def get_queryset(self):
         user = self.request.user
         queryset = Branch.objects.filter(is_active=True)
-        if user.is_superuser or user.role == "owner":
+        if user.is_superuser or user.role in ("owner", "accountant"):
             return queryset
         if not user.branch_id:
             return queryset.none()

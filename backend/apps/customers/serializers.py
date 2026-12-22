@@ -13,6 +13,15 @@ class CustomerSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "phone", "email", "type", "kraPin", "discountRate", "creditLimit", "is_active", "created_at", "updated_at")
         read_only_fields = ("id", "is_active", "created_at", "updated_at")
 
+    def get_fields(self):
+        fields = super().get_fields()
+        user = self.context.get("request").user if self.context.get("request") else None
+        if not user or not (user.is_superuser or user.role in ("owner", "accountant")):
+            fields.pop("kraPin", None)
+            fields.pop("discountRate", None)
+            fields.pop("creditLimit", None)
+        return fields
+
     def validate_name(self, value):
         value = value.strip()
         if len(value) < 2:

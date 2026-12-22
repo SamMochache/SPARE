@@ -2,7 +2,6 @@ from decimal import Decimal
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -151,6 +150,7 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                 if sale.payment_method == Sale.PaymentMethod.CREDIT:
                     CustomerAccountEntry.objects.create(
                         customer=customer,
+                        branch=branch,
                         entry_type=CustomerAccountEntry.EntryType.CHARGE,
                         amount=total,
                         sale=sale,
@@ -234,6 +234,7 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                 if sale.payment_method == Sale.PaymentMethod.CREDIT and sale.customer_id and total > 0:
                     CustomerAccountEntry.objects.create(
                         customer=sale.customer,
+                        branch=sale.branch,
                         entry_type=CustomerAccountEntry.EntryType.CREDIT_NOTE,
                         amount=total,
                         sale=sale,
