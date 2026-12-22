@@ -3,12 +3,12 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Branch
-from .permissions import OwnerOrManager, RoleRequiredPermission
+from .permissions import RoleRequiredPermission
+from .serializers import UserProfileSerializer
 
 
 class OwnerOnly(RoleRequiredPermission):
     allowed_roles = ("owner",)
-from .serializers import UserProfileSerializer
 
 
 class BranchSerializer(serializers.ModelSerializer):
