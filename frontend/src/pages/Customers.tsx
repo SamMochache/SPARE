@@ -6,6 +6,7 @@ import { buttonClass } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/PageHeader";
 import { inputClass } from "../components/ui/formStyles";
 import { useAuth } from "../contexts/AuthContext";
+import { fetchBranches, type ApiBranch } from "../api/inventory";
 
 const emptyForm: CustomerInput = { name: "", phone: "", email: "", type: "retail", kraPin: "", discountRate: "0", creditLimit: "0" };
 const money = (value: string) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 2 }).format(Number(value || 0));
@@ -14,6 +15,8 @@ export function Customers() {
   const { user } = useAuth();
   const canManage = Boolean(user?.is_superuser || ["owner", "manager", "cashier"].includes(user?.role ?? ""));
   const canViewFinancialProfile = Boolean(user?.is_superuser || ["owner", "accountant"].includes(user?.role ?? ""));
+  const canRecordPayment = Boolean(user?.is_superuser || ["owner", "manager", "cashier", "accountant"].includes(user?.role ?? ""));
+  const canChoosePaymentBranch = Boolean(user?.is_superuser || ["owner", "accountant"].includes(user?.role ?? ""));
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState<CustomerInput>(emptyForm);
@@ -34,6 +37,8 @@ export function Customers() {
   const [paymentReference, setPaymentReference] = useState("");
   const [paymentNotes, setPaymentNotes] = useState("");
   const [paymentSaving, setPaymentSaving] = useState(false);
+  const [branches, setBranches] = useState<ApiBranch[]>([]);
+  const [paymentBranchId, setPaymentBranchId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,6 +54,13 @@ export function Customers() {
   }, [search]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!canChoosePaymentBranch) return;
+    void fetchBranches().then((items) => setBranches(items.filter((item) => item.is_active))).catch((err) => {
+      toast.error(err instanceof Error ? err.message : "Could not load branches for payment allocation.");
+    });
+  }, [canChoosePaymentBranch]);
 
   function beginCreate() {
     setEditingId(null);
@@ -113,8 +125,13 @@ export function Customers() {
     if (accountCustomerId === null) return;
     setPaymentSaving(true);
     try {
+      if (canChoosePaymentBranch && !paymentBranchId) {
+        toast.error("Select the branch receiving this payment.");
+        return;
+      }
       await recordCustomerPayment(accountCustomerId, {
         amount: paymentAmount,
+        ...(canChoosePaymentBranch ? { branch: Number(paymentBranchId) } : {}),
         reference: paymentReference.trim(),
         notes: paymentNotes.trim(),
       });
@@ -193,15 +210,16 @@ export function Customers() {
                   {canViewFinancialProfile && <><div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Credit limit</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(statement.credit_limit ?? "0")}</p></div>
                   <div className="rounded-lg border border-line bg-white p-3"><p className="text-xs text-ink-muted">Available credit (indicative)</p><p className="mt-1 text-lg font-semibold tabular-nums">{money(String(Math.max(0, Number(statement.credit_limit ?? 0) - Number(statement.balance))))}</p></div></>}
                 </div>
-                {canManage && Number(statement.balance) > 0 && <form onSubmit={submitPayment} className="mt-4 rounded-lg border border-line bg-white p-4">
+                {canRecordPayment && Number(statement.balance) > 0 && <form onSubmit={submitPayment} className="mt-4 rounded-lg border border-line bg-white p-4">
                   <h4 className="font-semibold text-ink">Record customer payment</h4>
                   <p className="mt-1 text-xs text-ink-muted">Records a payment against the account balance; it does not initiate an M-Pesa or bank transfer.</p>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {canChoosePaymentBranch && <label className="text-xs text-ink-muted">Payment branch *<select required value={paymentBranchId} onChange={(e) => setPaymentBranchId(e.target.value)} className={`${inputClass} mt-1`}><option value="">Select branch</option>{branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
                     <label className="text-xs text-ink-muted">Amount (KES) *<input required type="number" min="0.01" max={statement.balance} step="0.01" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className={`${inputClass} mt-1`} /></label>
                     <label className="text-xs text-ink-muted">Receipt/reference<input maxLength={80} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} className={`${inputClass} mt-1`} placeholder="Receipt number" /></label>
                     <label className="text-xs text-ink-muted">Notes<input maxLength={255} value={paymentNotes} onChange={(e) => setPaymentNotes(e.target.value)} className={`${inputClass} mt-1`} placeholder="Optional note" /></label>
                   </div>
-                  <div className="mt-3 flex justify-end"><button type="submit" disabled={paymentSaving || !paymentAmount || Number(paymentAmount) <= 0 || Number(paymentAmount) > Number(statement.balance)} className={buttonClass("primary")}>{paymentSaving ? "Recording…" : "Record payment"}</button></div>
+                  <div className="mt-3 flex justify-end"><button type="submit" disabled={paymentSaving || !paymentAmount || Number(paymentAmount) <= 0 || Number(paymentAmount) > Number(statement.balance) || (canChoosePaymentBranch && (!paymentBranchId || !branches.length))} className={buttonClass("primary")}>{paymentSaving ? "Recording…" : "Record payment"}</button></div>
                 </form>}
                 <div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-ink-muted"><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Entry</th><th className="py-2 pr-3">Reference</th><th className="py-2 pr-3">Notes</th><th className="py-2 pr-3 text-right">Amount</th><th className="py-2 text-right">Running balance</th></tr></thead><tbody>{statement.entries.map((entry) => <tr key={entry.id} className="border-t border-line"><td className="py-2 pr-3">{new Date(entry.created_at).toLocaleString()}</td><td className="py-2 pr-3 capitalize">{entry.entry_type.replaceAll("_", " ")}</td><td className="py-2 pr-3">{entry.reference || "—"}</td><td className="py-2 pr-3">{entry.notes || "—"}</td><td className="py-2 pr-3 text-right tabular-nums">{money(entry.amount)}</td><td className="py-2 text-right tabular-nums">{money(entry.running_balance)}</td></tr>)}</tbody></table></div>
                 {!statement.entries.length && <p className="mt-3 text-sm text-ink-muted">No ledger entries yet. Credit sales created after the ledger was introduced will appear here.</p>}
