@@ -39,4 +39,7 @@ class StaffUserDetailView(generics.RetrieveUpdateAPIView):
             return queryset
         if not user.branch_id:
             return queryset.none()
-        return queryset.filter(branch_id=user.branch_id)
+        # Managers cannot edit their own account or another manager/owner.
+        return queryset.filter(branch_id=user.branch_id).exclude(
+            pk=user.pk
+        ).exclude(role__in=("owner", "manager"))
