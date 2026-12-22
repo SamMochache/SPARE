@@ -9,7 +9,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-key-change-me")
-DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
+configured_debug = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
+# Vercel deployments must never expose Django debug tracebacks, even if a stale
+# DJANGO_DEBUG=true environment variable remains configured in the project.
+DEBUG = configured_debug and os.getenv("VERCEL") != "1"
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
