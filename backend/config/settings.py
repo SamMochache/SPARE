@@ -9,6 +9,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-key-change-me")
+if os.getenv("VERCEL") == "1" and (
+    not os.getenv("DJANGO_SECRET_KEY")
+    or SECRET_KEY == "unsafe-development-key-change-me"
+):
+    raise RuntimeError("DJANGO_SECRET_KEY must be configured in the Vercel production environment.")
 configured_debug = os.getenv("DJANGO_DEBUG", "false").lower() in {"1", "true", "yes"}
 # Vercel deployments must never expose Django debug tracebacks, even if a stale
 # DJANGO_DEBUG=true environment variable remains configured in the project.
