@@ -36,6 +36,9 @@ class CustomerAccountEntry(models.Model):
         ADJUSTMENT_CREDIT = "adjustment_credit", "Audited credit adjustment"
 
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="account_entries")
+    # Financial entries are attributed to the branch where the transaction occurred.
+    # Null is retained for historical entries that cannot be safely attributed.
+    branch = models.ForeignKey("accounts.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="customer_account_entries")
     entry_type = models.CharField(max_length=24, choices=EntryType.choices)
     amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     sale = models.ForeignKey("sales.Sale", null=True, blank=True, on_delete=models.PROTECT, related_name="account_entries")
@@ -47,4 +50,8 @@ class CustomerAccountEntry(models.Model):
 
     class Meta:
         ordering = ("created_at", "id")
-        indexes = [models.Index(fields=("customer", "created_at"), name="custacct_customer_date"), models.Index(fields=("customer", "entry_type"), name="custacct_customer_type")]
+        indexes = [
+            models.Index(fields=("customer", "created_at"), name="custacct_customer_date"),
+            models.Index(fields=("customer", "entry_type"), name="custacct_customer_type"),
+            models.Index(fields=("branch", "customer", "created_at"), name="custacct_branch_cust_date"),
+        ]
