@@ -13,7 +13,7 @@ const money = (value: string) => new Intl.NumberFormat("en-KE", { style: "curren
 export function Customers() {
   const { user } = useAuth();
   const canManage = Boolean(user?.is_superuser || ["owner", "manager", "cashier"].includes(user?.role ?? ""));
-  const canViewFinancialProfile = Boolean(user?.is_superuser || ["owner", "manager", "accountant"].includes(user?.role ?? ""));
+  const canViewFinancialProfile = Boolean(user?.is_superuser || ["owner", "accountant"].includes(user?.role ?? ""));
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState<CustomerInput>(emptyForm);
