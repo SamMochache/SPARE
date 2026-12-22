@@ -86,6 +86,7 @@ export interface CustomerStatement {
 
 export interface CustomerPaymentInput {
   amount: string;
+  branch?: number;
   reference?: string;
   notes?: string;
 }
