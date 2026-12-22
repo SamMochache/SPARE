@@ -71,6 +71,22 @@ class PurchasingAPITests(TestCase):
         response = self.client.get("/api/v1/suppliers/")
         self.assertEqual(response.status_code, 401)
 
+    def test_cashier_cannot_read_supplier_or_purchase_cost_data(self):
+        self.authenticate(self.cashier)
+        suppliers = self.client.get("/api/v1/suppliers/")
+        orders = self.client.get("/api/v1/purchase-orders/")
+        self.assertEqual(suppliers.status_code, 403)
+        self.assertEqual(orders.status_code, 403)
+
+    def test_accountant_can_read_supplier_and_purchase_order_data(self):
+        accountant = User.objects.create_user(
+            username="accountant", password="test-pass-123",
+            role=User.Role.ACCOUNTANT, branch=self.branch,
+        )
+        self.authenticate(accountant)
+        self.assertEqual(self.client.get("/api/v1/suppliers/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/purchase-orders/").status_code, 200)
+
     def test_cashier_cannot_create_supplier(self):
         self.authenticate(self.cashier)
         response = self.client.post(

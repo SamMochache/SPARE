@@ -147,3 +147,35 @@ class BranchScopedAccessTests(TestCase):
 
     def test_owner_can_access_any_branch(self):
         self.assertTrue(self.can_access(self.owner, self.branch_b.id))
+
+
+class BranchAdministrationTests(TestCase):
+    def setUp(self):
+        self.branch = Branch.objects.create(code="branch-a", name="Branch A")
+        self.manager = User.objects.create_user(
+            username="branch-manager", password="Strong-Test-Pass-2026!",
+            role=User.Role.MANAGER, branch=self.branch,
+        )
+        self.owner = User.objects.create_user(
+            username="branch-owner", password="Strong-Test-Pass-2026!", role=User.Role.OWNER,
+        )
+        self.client = APIClient()
+
+    def test_manager_cannot_create_new_branch(self):
+        self.client.force_authenticate(self.manager)
+        response = self.client.post(
+            "/api/v1/auth/branches/",
+            {"code": "branch-b", "name": "Branch B"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Branch.objects.filter(code="branch-b").exists())
+
+    def test_owner_can_create_new_branch(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post(
+            "/api/v1/auth/branches/",
+            {"code": "branch-b", "name": "Branch B"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
