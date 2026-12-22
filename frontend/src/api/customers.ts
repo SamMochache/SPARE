@@ -8,7 +8,7 @@ export interface CustomerRecord {
   phone: string;
   email: string;
   type: CustomerType;
-  kraPin: string;
+  kraPin?: string;
   discountRate?: string;
   creditLimit?: string;
   is_active: boolean;
