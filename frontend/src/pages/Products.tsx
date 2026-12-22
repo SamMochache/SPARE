@@ -29,6 +29,7 @@ export function Products() {
   const detail = products.find((p) => p.id === detailId) ?? null;
   const skuIndex = useMemo(() => products.map((p) => ({ id: p.id, sku: p.sku })), [products]);
   const alertCount = products.filter((p) => ['low_stock', 'out_of_stock'].includes(getStockStatus(p))).length;
+  const supplierOptions = useMemo(() => Array.from(new Set(products.map((product) => product.supplier).filter(Boolean))).sort(), [products]);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -98,7 +99,7 @@ export function Products() {
           <div>
             <p className="text-sm font-semibold text-danger">Could not load the live catalogue</p>
             <p className="text-sm text-danger/90 mt-1">{productsError}</p>
-            <p className="text-xs text-ink-muted mt-1">The list may show cached prototype data. Do not use it for real stock or sales until the API connection is restored.</p>
+            <p className="text-xs text-ink-muted mt-1">No cached sample records are used. The live catalogue is unavailable until the API connection is restored.</p>
           </div>
           <Button size="sm" onClick={() => void refreshProducts().catch(() => undefined)}>Retry</Button>
         </div>
@@ -111,6 +112,7 @@ export function Products() {
           onReset={list.resetFilters}
           activeCount={list.activeFilterCount}
           view={view}
+          supplierOptions={supplierOptions}
           onViewChange={(next) => {
             setView(next);
             list.setPageSize(next === 'grid' ? 12 : 10);
