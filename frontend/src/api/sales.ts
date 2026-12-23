@@ -23,6 +23,8 @@ export interface SaleRecord {
   customer_id: number | null;
   customer_name: string;
   customer_phone: string;
+  mpesa_reference: string | null;
+  mpesa_verification_status: "not_applicable" | "unverified";
   subtotal: string;
   discount: string;
   total: string;
@@ -96,6 +98,7 @@ export interface CheckoutSaleInput {
   discount: string;
   expected_total: string;
   amount_paid: string;
+  mpesa_reference?: string;
   notes: string;
   items: Array<{ product: number; quantity: number }>;
 }

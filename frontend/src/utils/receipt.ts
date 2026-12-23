@@ -42,12 +42,14 @@ export function buildReceiptText(sale: CompletedSale): string {
   lines.push(row('TOTAL', formatKES(sale.totals.total)));
   lines.push(rule);
   sale.payments.forEach((p) => lines.push(row(paymentMethodLabel[p.method], formatKES(p.amount))));
-  lines.push(row('Total paid', formatKES(sale.amountPaid)));
+  lines.push(row(sale.payments.some((payment) => payment.method === 'mpesa') ? 'M-Pesa amount recorded' : 'Total paid', formatKES(sale.amountPaid)));
+  if (sale.payments.some((payment) => payment.method === 'mpesa')) lines.push(center('M-PESA REFERENCE PENDING RECONCILIATION'));
+  if (sale.payments.some((payment) => payment.method === 'mpesa')) lines.push(center('NOT VERIFIED AS RECEIVED'));
+
   if (sale.change > 0) lines.push(row('Change', formatKES(sale.change)));
   if (sale.balanceDue > 0) lines.push(row('Balance due', formatKES(sale.balanceDue)));
   lines.push(rule);
-  lines.push(center('DEMONSTRATION RECEIPT'));
-  lines.push(center('Not a fiscal (eTIMS) receipt'));
-  lines.push(center('No payment was processed'));
+  lines.push(center('SALE RECORD · NOT A FISCAL (eTIMS) RECEIPT'));
+  if (!sale.payments.some((payment) => payment.method === 'mpesa')) lines.push(center('Payment-provider verification is external'));
   return lines.join('\n');
 }

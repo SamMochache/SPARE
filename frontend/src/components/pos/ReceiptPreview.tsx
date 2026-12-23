@@ -65,7 +65,7 @@ export function ReceiptPreview({ sale }: ReceiptPreviewProps) {
         {sale.payments.map((p, i) =>
         <React.Fragment key={`${p.method}-${i}`}>{row(`${paymentMethodLabel[p.method]}${p.reference ? ` · ${p.reference}` : ''}`, formatKES(p.amount))}</React.Fragment>
         )}
-        {row('Total paid', formatKES(sale.amountPaid), true)}
+        {row(sale.payments.some((payment) => payment.method === 'mpesa') ? 'M-Pesa amount recorded' : 'Total paid', formatKES(sale.amountPaid), true)}
         {sale.change > 0 && row('Change', formatKES(sale.change))}
         {sale.balanceDue > 0 && <div className="text-warning">{row('Balance due (on account)', formatKES(sale.balanceDue), true)}</div>}
       </div>
@@ -79,7 +79,7 @@ export function ReceiptPreview({ sale }: ReceiptPreviewProps) {
       <footer className="text-center text-xs text-ink-muted space-y-0.5">
         <p>Thank you for shopping with us. Goods once sold are returnable within 7 days with this receipt.</p>
         <p className="font-semibold text-ink pt-1">SALE RECORD · NOT A FISCAL (eTIMS) RECEIPT</p>
-        <p>Payment verification is external; M-Pesa integration is not connected.</p>
+        {sale.payments.some((payment) => payment.method === 'mpesa') ? <p className="font-semibold text-warning">M-Pesa reference recorded · PENDING RECONCILIATION · NOT VERIFIED</p> : <p>Payment-provider verification is external.</p>}
       </footer>
     </article>);
 

@@ -176,6 +176,64 @@ class SalesAPITests(TestCase):
         self.assertEqual(SaleReturn.objects.count(), 0)
 
 
+
+    def test_mpesa_checkout_requires_transaction_code(self):
+        response = self.client.post(
+            "/api/v1/sales/checkout/",
+            self.checkout_payload(payment_method="mpesa", expected_total="1000.00", amount_paid="1000.00"),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Sale.objects.count(), 0)
+
+    def test_mpesa_checkout_records_code_as_unverified(self):
+        response = self.client.post(
+            "/api/v1/sales/checkout/",
+            self.checkout_payload(
+                payment_method="mpesa",
+                mpesa_reference="qHx7ab12cd",
+                expected_total="1000.00",
+                amount_paid="1000.00",
+            ),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        sale = Sale.objects.get(pk=response.data["id"])
+        self.assertEqual(sale.mpesa_reference, "QHX7AB12CD")
+        self.assertEqual(sale.mpesa_verification_status, "unverified")
+        self.assertEqual(response.data["mpesa_verification_status"], "unverified")
+
+    def test_mpesa_transaction_code_cannot_be_reused(self):
+        payload = self.checkout_payload(
+            payment_method="mpesa",
+            mpesa_reference="QHX7AB12CD",
+            expected_total="1000.00",
+            amount_paid="1000.00",
+        )
+        first = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        self.assertEqual(first.status_code, 201, first.data)
+        payload["sale_number"] = "POS-1002"
+        payload["idempotency_key"] = "mpesa-second-attempt"
+        second = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        self.assertEqual(second.status_code, 400)
+        self.assertEqual(Sale.objects.count(), 1)
+
+
+    def test_mpesa_idempotent_retry_returns_existing_sale(self):
+        payload = self.checkout_payload(
+            payment_method="mpesa",
+            mpesa_reference="QHX7AB12CD",
+            expected_total="1000.00",
+            amount_paid="1000.00",
+            idempotency_key="mpesa-idempotent",
+        )
+        first = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        second = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        self.assertEqual(first.status_code, 201, first.data)
+        self.assertEqual(second.status_code, 200, second.data)
+        self.assertEqual(first.data["id"], second.data["id"])
+        self.assertEqual(Sale.objects.count(), 1)
+
     def test_credit_sale_posts_customer_charge(self):
         customer = Customer.objects.create(
             name="Credit Garage",

@@ -25,6 +25,8 @@ class Sale(models.Model):
     payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
     customer = models.ForeignKey("customers.Customer", null=True, blank=True, on_delete=models.SET_NULL, related_name="sales")
     customer_name = models.CharField(max_length=180, blank=True)
+    mpesa_reference = models.CharField(max_length=10, unique=True, null=True, blank=True)
+    mpesa_verification_status = models.CharField(max_length=20, default="not_applicable", choices=(("not_applicable", "Not applicable"), ("unverified", "Unverified")))
     customer_phone = models.CharField(max_length=40, blank=True)
     subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     discount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))

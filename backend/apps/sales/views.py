@@ -145,6 +145,8 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                     customer=customer,
                     customer_name=customer.name if customer else values.get("customer_name", ""),
                     customer_phone=customer.phone if customer else values.get("customer_phone", ""),
+                    mpesa_reference=values.get("mpesa_reference") or None,
+                    mpesa_verification_status=("unverified" if values["payment_method"] == Sale.PaymentMethod.MPESA else "not_applicable"),
                     subtotal=subtotal, discount=discount, total=total, notes=values.get("notes", ""),
                 )
                 if sale.payment_method == Sale.PaymentMethod.CREDIT:
@@ -176,7 +178,7 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                 existing = Sale.objects.filter(idempotency_key=key).first()
                 if existing and existing.cashier_id == request.user.id:
                     return Response(SaleSerializer(existing).data, status=status.HTTP_200_OK)
-            raise ValidationError({"sale_number": "Sale number or idempotency key already exists."})
+            raise ValidationError({"detail": "Sale number, idempotency key, or M-Pesa transaction code already exists. Check the existing sale before retrying."})
 
     @action(detail=True, methods=("post",), url_path="returns")
     def create_return(self, request, pk=None):

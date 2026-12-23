@@ -82,7 +82,7 @@ export function CheckoutModal({
       }, branchId, checkoutKey);
       setSale(completed);
       toast.success("Sale recorded", {
-        description: `Receipt ${completed.receiptNo} saved by Django. Payment-provider verification is not connected.`
+        description: `Receipt ${completed.receiptNo} saved. ${method === "mpesa" ? "M-Pesa code recorded as unverified; reconcile it against the business statement." : "Payment-provider verification is external."}`
       });
     } catch (cause) {
       toast.error("Checkout failed", {
