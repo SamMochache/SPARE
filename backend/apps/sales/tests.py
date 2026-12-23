@@ -218,6 +218,22 @@ class SalesAPITests(TestCase):
         self.assertEqual(second.status_code, 400)
         self.assertEqual(Sale.objects.count(), 1)
 
+
+    def test_mpesa_idempotent_retry_returns_existing_sale(self):
+        payload = self.checkout_payload(
+            payment_method="mpesa",
+            mpesa_reference="QHX7AB12CD",
+            expected_total="1000.00",
+            amount_paid="1000.00",
+            idempotency_key="mpesa-idempotent",
+        )
+        first = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        second = self.client.post("/api/v1/sales/checkout/", payload, format="json")
+        self.assertEqual(first.status_code, 201, first.data)
+        self.assertEqual(second.status_code, 200, second.data)
+        self.assertEqual(first.data["id"], second.data["id"])
+        self.assertEqual(Sale.objects.count(), 1)
+
     def test_credit_sale_posts_customer_charge(self):
         customer = Customer.objects.create(
             name="Credit Garage",
