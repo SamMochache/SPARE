@@ -178,7 +178,7 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                 existing = Sale.objects.filter(idempotency_key=key).first()
                 if existing and existing.cashier_id == request.user.id:
                     return Response(SaleSerializer(existing).data, status=status.HTTP_200_OK)
-            raise ValidationError({"sale_number": "Sale number or idempotency key already exists."})
+            raise ValidationError({"detail": "Sale number, idempotency key, or M-Pesa transaction code already exists. Check the existing sale before retrying."})
 
     @action(detail=True, methods=("post",), url_path="returns")
     def create_return(self, request, pk=None):
