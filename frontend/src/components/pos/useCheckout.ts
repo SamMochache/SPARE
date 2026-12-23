@@ -5,11 +5,7 @@ import type { CheckoutMethod, PaymentMethod, PaymentRecord } from '../../types/s
 import { formatKES, parseAmount, roundMoney } from '../../utils/currency';
 import { paymentMethodLabel } from '../../utils/sales';
 
-export type MpesaStatus = 'idle' | 'pending' | 'confirmed' | 'failed';
-
 export interface MpesaState {
-  phone: string;
-  status: MpesaStatus;
   reference: string;
 }
 
@@ -57,10 +53,9 @@ function evaluate({ method, total, canCredit, cashTendered, mpesa, cardRef, bank
         return fail(tendered === 0 ? 'Enter the cash amount received.' : `Short by ${formatKES(total - tendered)}.`);
       }
     case 'mpesa':
-      if (mpesa.status === 'confirmed') return ok([{ method: 'mpesa', amount: total, reference: mpesa.reference }], total, 0, 0);
-      if (mpesa.status === 'pending') return fail('Waiting for M-Pesa confirmation.');
-      if (mpesa.status === 'failed') return fail('M-Pesa payment failed. Retry or choose another method.');
-      return fail('Send a payment request to the customer’s phone.');
+      return /^[A-Z0-9]{10}$/.test(mpesa.reference.trim().toUpperCase())
+        ? ok([{ method: 'mpesa', amount: total, reference: mpesa.reference.trim().toUpperCase() }], total, 0, 0)
+        : fail('Enter the 10-character M-Pesa transaction code. It will be recorded as unverified.');
     case 'card':
       return cardRef.trim().length >= 4 ? ok([{ method: 'card', amount: total, reference: cardRef.trim() }], total, 0, 0) : fail('Enter the approval code from the card terminal.');
     case 'bank':
@@ -99,7 +94,7 @@ export function useCheckout(open: boolean, total: number, customer: Customer) {
     if (!open) return;
     setMethod('cash');
     setCashTendered('');
-    setMpesa({ phone: customer.phone, status: 'idle', reference: '' });
+    setMpesa({ reference: '' });
     setCardRef('');
     setBankRef('');
     setSplitRows([
