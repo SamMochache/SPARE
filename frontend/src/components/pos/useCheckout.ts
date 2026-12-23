@@ -84,7 +84,7 @@ export function useCheckout(open: boolean, total: number, customer: Customer) {
 
   const [method, setMethod] = useState<CheckoutMethod>('cash');
   const [cashTendered, setCashTendered] = useState('');
-  const [mpesa, setMpesa] = useState<MpesaState>({ phone: '', status: 'idle', reference: '' });
+  const [mpesa, setMpesa] = useState<MpesaState>({ reference: '' });
   const [cardRef, setCardRef] = useState('');
   const [bankRef, setBankRef] = useState('');
   const [splitRows, setSplitRows] = useState<SplitRow[]>([]);
