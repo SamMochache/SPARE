@@ -1,7 +1,6 @@
 import React from 'react';
 import { AlertTriangleIcon } from 'lucide-react';
 import { formatKES } from '../../utils/currency';
-import { Button } from '../ui/Button';
 import { FormField } from '../ui/FormField';
 import { inputClass } from '../ui/formStyles';
 import type { MpesaState } from './useCheckout';
@@ -45,9 +44,6 @@ export function MpesaPanel({ state, onChange, total }: MpesaPanelProps) {
           <p className="text-ink-muted mt-1">Sale amount: {formatKES(total)}</p>
         </div>
       </div>
-      <Button variant="navy" disabled={!valid} onClick={() => onChange({ reference: normalized })}>
-        {valid ? 'Use this transaction code' : 'Enter transaction code'}
-      </Button>
     </div>
   );
 }
