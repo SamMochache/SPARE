@@ -24,7 +24,7 @@ export interface SaleRecord {
   customer_name: string;
   customer_phone: string;
   mpesa_reference: string | null;
-  mpesa_verification_status: "not_applicable" | "unverified" | "reconciled";
+  mpesa_verification_status: "not_applicable" | "unverified";
   subtotal: string;
   discount: string;
   total: string;
