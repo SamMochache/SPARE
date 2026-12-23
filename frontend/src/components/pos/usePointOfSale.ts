@@ -168,6 +168,7 @@ export function usePointOfSale() {
       discount: totals.discount.toFixed(2),
       expected_total: totals.total.toFixed(2),
       amount_paid: result.amountPaid.toFixed(2),
+      mpesa_reference: method === "mpesa" ? result.payments[0].reference : "",
       notes: note,
       items: items.map((item) => ({ product: item.product.id, quantity: item.quantity }))
     });
