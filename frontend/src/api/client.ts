@@ -1,16 +1,13 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
 const ACCESS_KEY = "autoparts-pro:access-token";
 const REFRESH_KEY = "autoparts-pro:refresh-token";
+const AUTH_EXPIRED_EVENT = "spare:auth-expired";
 
-export interface ApiError {
-  detail?: string;
-  [key: string]: unknown;
-}
+export interface ApiError { detail?: string; [key: string]: unknown; }
 
 export class ApiRequestError extends Error {
   status: number;
   payload: unknown;
-
   constructor(message: string, status: number, payload: unknown) {
     super(message);
     this.name = "ApiRequestError";
@@ -32,25 +29,50 @@ export const tokenStore = {
   }
 };
 
+function notifyAuthExpired() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+}
+
+// Simple JWT rotates refresh tokens. Concurrent 401s must share one refresh
+// request or they can race and blacklist each other's rotated refresh token.
+let refreshInFlight: Promise<string | null> | null = null;
+
 async function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
   const refresh = tokenStore.getRefresh();
   if (!refresh) return null;
 
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/auth/token/refresh/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh })
-    });
+  refreshInFlight = (async () => {
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}/api/v1/auth/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh })
+      });
+    } catch {
+      // A network interruption is not an expired session; retain the tokens.
+      throw new ApiRequestError("Connection interrupted while renewing your session. Check your connection and retry.", 0, null);
+    }
     if (!response.ok) {
       tokenStore.clear();
+      notifyAuthExpired();
       return null;
     }
     const data = (await response.json()) as { access: string; refresh?: string };
+    if (!data.access) {
+      tokenStore.clear();
+      notifyAuthExpired();
+      return null;
+    }
     tokenStore.set(data.access, data.refresh);
     return data.access;
-  } catch {
-    return null;
+  })();
+
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
   }
 }
 
@@ -82,10 +104,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (response.status === 401 && authenticated && retryAuth) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      return apiRequest<T>(path, { ...options, retryAuth: false });
-    }
+    if (refreshed) return apiRequest<T>(path, { ...options, retryAuth: false });
     tokenStore.clear();
+    notifyAuthExpired();
   }
 
   if (!response.ok) {
@@ -96,7 +117,6 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         : `API request failed (${response.status}).`;
     throw new ApiRequestError(message, response.status, payload);
   }
-
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
