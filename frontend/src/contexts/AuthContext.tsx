@@ -44,6 +44,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { void loadCurrentUser(); }, [loadCurrentUser]);
 
+  useEffect(() => {
+    const handleExpired = () => {
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener("spare:auth-expired", handleExpired);
+    return () => window.removeEventListener("spare:auth-expired", handleExpired);
+  }, []);
+
   const login = useCallback(async (username: string, password: string) => {
     const tokens = await apiRequest<{ access: string; refresh: string }>(
       "/api/v1/auth/token/",
@@ -51,8 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
     tokenStore.set(tokens.access, tokens.refresh);
     try {
-      const currentUser = await apiRequest<CurrentUser>("/api/v1/auth/me/");
-      setUser(currentUser);
+      setUser(await apiRequest<CurrentUser>("/api/v1/auth/me/"));
     } catch (error) {
       tokenStore.clear();
       throw error;
@@ -63,11 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const refresh = tokenStore.getRefresh();
     if (refresh) {
       try {
-        await apiRequest("/api/v1/auth/logout/", {
-          method: "POST",
-          body: { refresh },
-          retryAuth: false
-        });
+        await apiRequest("/api/v1/auth/logout/", { method: "POST", body: { refresh }, retryAuth: false });
       } catch {
         // Local logout remains effective if the server cannot be reached.
       }
