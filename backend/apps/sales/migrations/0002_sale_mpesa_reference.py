@@ -20,7 +20,6 @@ class Migration(migrations.Migration):
                 choices=[
                     ("not_applicable", "Not applicable"),
                     ("unverified", "Unverified"),
-                    ("reconciled", "Reconciled"),
                 ],
                 default="not_applicable",
                 max_length=20,
