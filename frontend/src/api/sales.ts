@@ -23,6 +23,7 @@ export interface SaleRecord {
   customer_id: number | null;
   customer_name: string;
   customer_phone: string;
+  mpesa_reference?: string;
   subtotal: string;
   discount: string;
   total: string;
