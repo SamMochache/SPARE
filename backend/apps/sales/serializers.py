@@ -43,8 +43,6 @@ class CheckoutSerializer(serializers.Serializer):
             return value
         if len(value) != 10 or any(char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" for char in value):
             raise serializers.ValidationError("Enter the 10-character M-Pesa transaction code exactly as shown on the customer receipt.")
-        if Sale.objects.filter(mpesa_reference=value).exists():
-            raise serializers.ValidationError("This M-Pesa transaction code has already been recorded. Check the existing sale before retrying.")
         return value
 
     def validate(self, attrs):
