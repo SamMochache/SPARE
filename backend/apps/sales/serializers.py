@@ -19,6 +19,7 @@ class CheckoutSerializer(serializers.Serializer):
     customer = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     customer_name = serializers.CharField(max_length=180, required=False, allow_blank=True)
     customer_phone = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    mpesa_reference = serializers.CharField(max_length=10, required=False, allow_blank=True, trim_whitespace=True)
     discount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False, default=0)
     expected_total = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False)
     amount_paid = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0, required=False)
@@ -35,6 +36,25 @@ class CheckoutSerializer(serializers.Serializer):
         if len(ids) != len(set(ids)):
             raise serializers.ValidationError("Each product may appear only once; combine its quantity.")
         return items
+
+    def validate_mpesa_reference(self, value):
+        value = value.strip().upper()
+        if not value:
+            return value
+        if len(value) != 10 or not value.isalnum():
+            raise serializers.ValidationError("Enter the 10-character M-Pesa transaction code exactly as shown on the customer receipt.")
+        if Sale.objects.filter(mpesa_reference=value).exists():
+            raise serializers.ValidationError("This M-Pesa transaction code has already been recorded. Check the existing sale before retrying.")
+        return value
+
+    def validate(self, attrs):
+        method = attrs.get("payment_method")
+        reference = attrs.get("mpesa_reference", "")
+        if method == Sale.PaymentMethod.MPESA and not reference:
+            raise serializers.ValidationError({"mpesa_reference": "Enter the M-Pesa transaction code before recording this sale."})
+        if method != Sale.PaymentMethod.MPESA and reference:
+            raise serializers.ValidationError({"mpesa_reference": "An M-Pesa code can only be attached to an M-Pesa sale."})
+        return attrs
 
     def validate_discount(self, value):
         if value < 0:
@@ -63,7 +83,7 @@ class SaleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sale
         fields = ("id", "sale_number", "idempotency_key", "branch", "branch_name", "cashier", "cashier_username",
-                  "status", "payment_method", "customer_id", "customer_name", "customer_phone", "subtotal", "discount", "total",
+                  "status", "payment_method", "customer_id", "customer_name", "customer_phone", "mpesa_reference", "mpesa_verification_status", "subtotal", "discount", "total",
                   "refunded_total", "notes", "created_at", "items")
         read_only_fields = fields
 
