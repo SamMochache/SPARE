@@ -49,8 +49,7 @@ export function buildReceiptText(sale: CompletedSale): string {
   if (sale.change > 0) lines.push(row('Change', formatKES(sale.change)));
   if (sale.balanceDue > 0) lines.push(row('Balance due', formatKES(sale.balanceDue)));
   lines.push(rule);
-  lines.push(center('DEMONSTRATION RECEIPT'));
-  lines.push(center('Not a fiscal (eTIMS) receipt'));
-  lines.push(center('No payment was processed'));
+  lines.push(center('SALE RECORD · NOT A FISCAL (eTIMS) RECEIPT'));
+  if (!sale.payments.some((payment) => payment.method === 'mpesa')) lines.push(center('Payment-provider verification is external'));
   return lines.join('\n');
 }
